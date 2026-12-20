@@ -534,3 +534,8 @@ p { text-wrap: pretty; }
   .hero__shape--perfo { right: -6%; }
   .hero__shape--arche { left: -4%; }
 }
+
+/* Bouton vers la vue 3D dans les fiches produits */
+.product-card .btn-3d { margin-top: 20px; }
+.product-card .btn-3d .btn { background: var(--c-deep); border-color: var(--c-deep); color: #fff; }
+.product-card .btn-3d .btn:hover { background: var(--anthracite); border-color: var(--anthracite); }

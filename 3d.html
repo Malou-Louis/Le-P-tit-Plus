@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le P’tit Plus · En 3D</title>
+<meta name="description" content="Fais tourner les greffes du P’tit Plus en 3D : cabane, bus et transats autour d’un banc public.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --vert: #3fa05a; --bleu: #3d7fd6; --rouge: #e2403f; --jaune: #dcdd6e;
+    --beton: #f2f0eb; --anthracite: #1f2226; --gris: #5a5f66; --trait: #dcd8cf;
+    --titre: "Unbounded", system-ui, sans-serif;
+    --texte: "Figtree", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--beton); color: var(--anthracite); font: 400 16px/1.5 var(--texte); overflow: hidden; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+
+  .top { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .back { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--anthracite); text-decoration: none; font-weight: 600; box-shadow: 0 2px 10px rgb(0 0 0 / .06); }
+  .back:hover { background: var(--anthracite); color: #fff; }
+  .titre { font-family: var(--titre); font-weight: 800; font-size: clamp(18px, 2.4vw, 28px); letter-spacing: -0.02em; text-align: right; }
+  .titre small { display: block; font-family: var(--texte); font-weight: 500; font-size: 14px; color: var(--gris); letter-spacing: 0; }
+
+  .panel { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; padding: 12px 16px; background: #fff; border-radius: 24px; box-shadow: 0 6px 30px rgb(0 0 0 / .08); max-width: calc(100% - 24px); }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { font: 700 14px/1 var(--titre); padding: 12px 16px; border-radius: 999px; border: 0; background: var(--beton); color: var(--anthracite); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--anthracite); color: #fff; }
+  .swatches { display: flex; gap: 8px; align-items: center; }
+  .swatches button { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--trait); cursor: pointer; }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--anthracite); }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: pointer; user-select: none; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--anthracite); }
+  .hint { position: fixed; left: 24px; bottom: 26px; font-size: 13px; color: var(--gris); max-width: 220px; }
+  @media (max-width: 900px) { .hint { display: none; } }
+  @media (max-width: 600px) { .top { padding: 12px; } .back { padding: 8px 12px; font-size: 14px; white-space: nowrap; } .titre small { display: none; } .panel { bottom: 12px; padding: 10px 12px; gap: 10px 14px; } }
+  :focus-visible { outline: 3px solid var(--anthracite); outline-offset: 3px; }
+
+  .loader { position: fixed; inset: 0; display: grid; place-items: center; font: 700 16px var(--titre); color: var(--gris); pointer-events: none; transition: opacity .4s; }
+  .loader.off { opacity: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Vue 3D interactive de la greffe sur le banc. Glisse pour tourner, molette ou pincement pour zoomer."></canvas>
+<div class="loader" id="loader">Chargement de la 3D…</div>
+
+<header class="top">
+  <a class="back" href="index.html">← Retour au site</a>
+  <h1 class="titre">Le P’tit Plus en 3D<small id="legende">La cabane, greffée sur un banc</small></h1>
+</header>
+
+<div class="panel" role="group" aria-label="Réglages de la vue 3D">
+  <div class="tabs" role="group" aria-label="Choisir la greffe">
+    <button type="button" data-model="cabane" aria-pressed="true">Cabane</button>
+    <button type="button" data-model="bus" aria-pressed="false">Bus</button>
+    <button type="button" data-model="transats" aria-pressed="false">Transats</button>
+  </div>
+  <div class="swatches" role="group" aria-label="Choisir la couleur">
+    <button type="button" data-color="#3fa05a" style="background:#3fa05a" aria-label="Vert" aria-pressed="true"></button>
+    <button type="button" data-color="#3d7fd6" style="background:#3d7fd6" aria-label="Bleu" aria-pressed="false"></button>
+    <button type="button" data-color="#e2403f" style="background:#e2403f" aria-label="Rouge" aria-pressed="false"></button>
+    <button type="button" data-color="#dcdd6e" style="background:#dcdd6e" aria-label="Jaune" aria-pressed="false"></button>
+  </div>
+  <label class="toggle"><input type="checkbox" id="auto" checked> Rotation auto</label>
+</div>
+<p class="hint">Glisse pour tourner autour, molette ou pincement pour zoomer, clic droit pour décaler.</p>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const canvas = document.getElementById('scene');
+const loader = document.getElementById('loader');
+
+// Les vrais modèles de Malou (exports Rhino, allégés pour le web)
+const MODELES = {
+  cabane:   { fichier: 'assets/3d/cabane.glb',   couleur: '#3fa05a', legende: 'La cabane, greffée sur un banc' },
+  bus:      { fichier: 'assets/3d/bus.glb',      couleur: '#3d7fd6', legende: 'Le bus, greffé sur un banc' },
+  transats: { fichier: 'assets/3d/transats.glb', couleur: '#dcdd6e', legende: 'S’asseoir autrement : les transats' },
+};
+
+// ---------- Rendu ----------
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+} catch (e) {
+  loader.textContent = 'Ton navigateur ne permet pas l’affichage 3D.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f2f0eb');
+scene.fog = new THREE.Fog('#f2f0eb', 9, 18);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+camera.position.set(2.6, 1.6, 2.8);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.6, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 1.2;
+controls.maxDistance = 8;
+controls.maxPolarAngle = Math.PI * 0.49; // ne passe pas sous le sol
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.2;
+
+const sun = new THREE.DirectionalLight('#ffffff', 2.2);
+sun.position.set(3, 6, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 15 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.01;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight('#ffffff', '#d8d2c6', 0.6));
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------- Matières ----------
+const laque = new THREE.MeshPhysicalMaterial({ color: '#3fa05a', metalness: 0.2, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
+const acierNoir = new THREE.MeshPhysicalMaterial({ color: '#25282c', metalness: 0.5, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+const bois = new THREE.MeshStandardMaterial({ color: '#6b4a33', roughness: 0.75, side: THREE.DoubleSide });
+const MATIERES = { greffe: laque, acier: acierNoir, bois };
+
+// ---------- Chargement ----------
+const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cache = {};
+async function charger(nom) {
+  if (cache[nom]) return cache[nom];
+  const gltf = await gltfLoader.loadAsync(MODELES[nom].fichier);
+  const racine = gltf.scene;
+  racine.traverse(o => {
+    if (!o.isMesh) return;
+    let groupe = 'greffe';
+    o.traverseAncestors(a => { if (MATIERES[a.name]) groupe = a.name; });
+    if (MATIERES[o.name]) groupe = o.name;
+    o.material = MATIERES[groupe];
+    o.castShadow = o.receiveShadow = true;
+  });
+  // les exports sont en centimètres : on passe en mètres, on centre et on pose au sol
+  const g = new THREE.Group();
+  g.add(racine);
+  racine.scale.setScalar(0.01);
+  const box = new THREE.Box3().setFromObject(racine);
+  const c = box.getCenter(new THREE.Vector3());
+  racine.position.set(-c.x, -box.min.y, -c.z);
+  g.userData.taille = box.getSize(new THREE.Vector3());
+  cache[nom] = g;
+  return g;
+}
+
+// ---------- Interface ----------
+let current = null, demande = 0;
+function setColor(hex) {
+  laque.color.set(hex);
+  document.querySelectorAll('.swatches button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === hex)));
+}
+function cadrer(taille) {
+  const r = Math.max(taille.x, taille.z, taille.y);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.target.set(0, taille.y * 0.45, 0);
+  camera.position.copy(controls.target).add(dir.multiplyScalar(r * 2.3 + 0.6));
+}
+async function show(nom) {
+  const ticket = ++demande;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === nom)));
+  document.getElementById('legende').textContent = MODELES[nom].legende;
+  document.querySelector('.back').href = 'index.html#' + (nom === 'transats' ? 'modules' : nom);
+  setColor(MODELES[nom].couleur);
+  loader.textContent = 'Chargement du modèle…';
+  loader.classList.remove('off');
+  try {
+    const g = await charger(nom);
+    if (ticket !== demande) return;
+    if (current) scene.remove(current);
+    current = g; scene.add(g);
+    cadrer(g.userData.taille);
+    loader.classList.add('off');
+  } catch (e) {
+    console.error(e);
+    loader.textContent = 'Le modèle n’a pas pu être chargé.';
+  }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.model)));
+document.querySelectorAll('.swatches button').forEach(b => b.addEventListener('click', () => setColor(b.dataset.color)));
+const auto = document.getElementById('auto');
+auto.addEventListener('change', () => { controls.autoRotate = auto.checked; });
+controls.addEventListener('start', () => { controls.autoRotate = false; auto.checked = false; });
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { controls.autoRotate = false; auto.checked = false; }
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < 700 ? 48 : 35;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+window.__render = () => { controls.update(); renderer.render(scene, camera); };
+window.__scene = { camera, controls, show, setColor };
+if (!window.__noLoop) renderer.setAnimationLoop(window.__render);
+
+const depart = new URLSearchParams(location.search).get('modele');
+window.__pret = show(MODELES[depart] ? depart : 'cabane');
+</script>
+</body>
+</html>
