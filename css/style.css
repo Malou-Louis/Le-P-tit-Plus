@@ -539,3 +539,18 @@ p { text-wrap: pretty; }
 .product-card .btn-3d { margin-top: 20px; }
 .product-card .btn-3d .btn { background: var(--c-deep); border-color: var(--c-deep); color: #fff; }
 .product-card .btn-3d .btn:hover { background: var(--anthracite); border-color: var(--anthracite); }
+
+/* ---------- Logos iAg (niveau d'usage de l'IA générative, ESAAT) ---------- */
+.iag-badge {
+  position: absolute; right: 10px; bottom: 10px; z-index: 3;
+  display: block; width: 112px; padding: 6px 8px; border-radius: 10px;
+  background: rgb(255 255 255 / .94); box-shadow: 0 4px 14px -6px rgb(0 0 0 / .45);
+  pointer-events: none;
+}
+.iag-badge img { display: block; width: 100%; height: auto; position: static !important; transform: none !important; }
+.r-tall .iag-badge { width: 96px; }
+.iag-badge--hero { right: 4%; bottom: 6%; width: 120px; }
+.iag-badge--video { top: 12px; right: 12px; bottom: auto; }
+.footer__iag { width: 100%; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.footer__iag img { width: 360px; max-width: 100%; height: auto; background: #fff; border-radius: 12px; padding: 10px 14px; }
+.footer__iag p { margin: 0; font-size: 14px; color: #a9adb3; max-width: 34em; }
